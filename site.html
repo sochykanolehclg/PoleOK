@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ПолеОк — супутниковий моніторинг полів</title>
+<style>
+  :root{
+    --ink:#0B1626; --ink2:#15243B;
+    --paper:#F5F7F4; --card:#FFFFFF;
+    --green:#22A35A; --green2:#6BD79A; --green3:#0F7A41; --mint:#E6F6EC;
+    --amber:#F0A93A; --red:#E0534B; --sky:#3BA7FF;
+    --muted:#65718A; --line:#E3E8E1;
+    --r:22px; --shadow:0 18px 40px -18px rgba(11,22,38,.25);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--paper);color:var(--ink);line-height:1.55;-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+  h1,h2,h3,.display{font-family:"Space Grotesk",Inter,system-ui,sans-serif;letter-spacing:-.02em}
+
+  /* top bar */
+  .top{position:fixed;top:14px;left:0;right:0;z-index:50;pointer-events:none}
+  .pill-nav{pointer-events:auto;max-width:1040px;margin:0 auto;background:rgba(11,22,38,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.08);border-radius:999px;padding:10px 12px 10px 22px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 12px 30px -12px rgba(0,0,0,.4)}
+  .logo{display:flex;align-items:center;gap:10px;color:#fff;font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;font-size:18px}
+  .logo .mark{width:28px;height:28px;border-radius:9px;background:linear-gradient(135deg,var(--green2),var(--green));display:grid;place-items:center;box-shadow:0 4px 12px rgba(34,163,90,.5)}
+  .logo .mark svg{width:16px;height:16px}
+  .links{display:flex;gap:22px}
+  .links a{color:#B6C2D6;font-size:14px;font-weight:500;transition:color .2s}
+  .links a:hover{color:#fff}
+  .btn{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:14px;padding:13px 22px;font-size:15px;font-weight:600;cursor:pointer;transition:transform .2s, box-shadow .2s, background .2s;font-family:inherit}
+  .btn:hover{transform:translateY(-2px)}
+  .btn-green{background:linear-gradient(135deg,var(--green),var(--green3));color:#fff;box-shadow:0 10px 24px -10px rgba(34,163,90,.7)}
+  .btn-green:hover{box-shadow:0 14px 30px -10px rgba(34,163,90,.8)}
+  .btn-ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+  .btn-ghost:hover{border-color:var(--ink)}
+  .btn-light{background:#fff;color:var(--ink)}
+  .btn-sm{padding:9px 16px;font-size:14px;border-radius:12px}
+
+  /* hero */
+  .hero{position:relative;overflow:hidden;background:radial-gradient(1200px 600px at 80% -10%,rgba(107,215,154,.35),transparent 60%),radial-gradient(900px 500px at -10% 30%,rgba(59,167,255,.25),transparent 60%),linear-gradient(160deg,#0B1626 0%,#12243D 60%,#0F2B2A 100%);color:#fff;padding:170px 0 120px}
+  .hero:after{content:"";position:absolute;inset:auto -10% -1px -10%;height:120px;background:var(--paper);border-radius:60% 60% 0 0/100% 100% 0 0}
+  .hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:60px;align-items:center;position:relative;z-index:1}
+  .tag{display:inline-flex;align-items:center;gap:8px;background:rgba(107,215,154,.12);border:1px solid rgba(107,215,154,.3);color:var(--green2);padding:7px 14px;border-radius:999px;font-size:13px;font-weight:600}
+  .tag .dot{width:7px;height:7px;border-radius:50%;background:var(--green2);box-shadow:0 0 0 4px rgba(107,215,154,.2)}
+  h1.hero-title{font-size:64px;line-height:1.02;margin:22px 0 22px;font-weight:700}
+  h1.hero-title em{font-style:normal;background:linear-gradient(120deg,var(--green2),#B4F0CF);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .lead{font-size:19px;color:#B6C2D6;max-width:540px;margin:0 0 34px}
+  .cta{display:flex;gap:14px;flex-wrap:wrap}
+  .hero-foot{margin-top:28px;display:flex;gap:26px;color:#8FA0BA;font-size:14px;flex-wrap:wrap}
+  .hero-foot b{color:#fff}
+
+  /* phone mock */
+  .device{position:relative;justify-self:end;width:100%;max-width:400px}
+  .device-frame{background:linear-gradient(160deg,#2A3B56,#0B1626);border-radius:44px;padding:14px;box-shadow:0 40px 80px -30px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.08)}
+  .screen{background:var(--paper);color:var(--ink);border-radius:34px;padding:20px;min-height:520px;overflow:hidden}
+  .s-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+  .s-head .t{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;font-size:17px}
+  .s-head .s{font-size:12px;color:var(--muted)}
+  .chip{font-size:11.5px;font-weight:700;padding:5px 10px;border-radius:999px;color:#fff;display:inline-block}
+  .chip.r{background:var(--red)} .chip.g{background:var(--green)} .chip.y{background:var(--amber);color:#2A1A00}
+  .map-card{background:#fff;border-radius:22px;padding:12px;box-shadow:var(--shadow)}
+  .map-card svg{width:100%;height:auto;display:block;border-radius:14px}
+  .notif{margin-top:14px;background:#fff;border-radius:18px;padding:14px 16px;display:flex;gap:12px;align-items:flex-start;box-shadow:var(--shadow)}
+  .notif .ic{width:36px;height:36px;border-radius:12px;background:#FDECEA;display:grid;place-items:center;flex:none;font-size:17px}
+  .notif b{font-size:14px;display:block}
+  .notif span{font-size:13px;color:var(--muted)}
+  .floaty{position:absolute;background:#fff;color:var(--ink);border-radius:16px;padding:12px 14px;box-shadow:0 20px 40px -16px rgba(0,0,0,.45);font-size:13px;font-weight:600;display:flex;gap:10px;align-items:center}
+  .floaty.a{left:-44px;top:90px}
+  .floaty.b{right:-30px;bottom:110px}
+  .floaty .n{font-family:"Space Grotesk",Inter,sans-serif;font-size:20px;font-weight:700;color:var(--green)}
+  .floaty small{display:block;color:var(--muted);font-weight:500;font-size:12px}
+
+  /* sections */
+  section.sec{padding:110px 0}
+  .eyebrow{font-size:12.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--green3);margin:0 0 14px}
+  h2.sec-title{font-size:46px;line-height:1.08;margin:0 0 18px;font-weight:700}
+  .sec-sub{color:var(--muted);font-size:18px;max-width:640px;margin:0 0 56px}
+  .reveal{opacity:0;transform:translateY(22px);transition:opacity .7s ease, transform .7s ease}
+  .reveal.in{opacity:1;transform:none}
+
+  /* problem band */
+  .band{background:var(--ink);color:#fff;border-radius:34px;padding:70px 64px;position:relative;overflow:hidden}
+  .band:before{content:"";position:absolute;width:520px;height:520px;right:-140px;top:-180px;background:radial-gradient(circle,rgba(107,215,154,.35),transparent 65%)}
+  .band h2{color:#fff}
+  .band .sec-sub{color:#A4B3C9}
+  .band-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;position:relative}
+  .stat{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:22px;padding:28px}
+  .stat b{display:block;font-family:"Space Grotesk",Inter,sans-serif;font-size:46px;line-height:1;color:var(--green2);margin-bottom:10px}
+  .stat span{color:#A4B3C9;font-size:15px}
+
+  /* steps */
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+  .step{background:#fff;border-radius:var(--r);padding:34px 30px;box-shadow:var(--shadow);transition:transform .3s}
+  .step:hover{transform:translateY(-6px)}
+  .step .no{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,var(--green2),var(--green));color:#fff;display:grid;place-items:center;font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;font-size:18px;margin-bottom:22px;box-shadow:0 10px 20px -10px rgba(34,163,90,.8)}
+  .step h3{font-size:22px;margin:0 0 10px}
+  .step p{margin:0;color:var(--muted);font-size:15.5px}
+
+  /* features */
+  .feats{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+  .feat{background:#fff;border-radius:var(--r);padding:30px;border:1px solid var(--line);transition:border-color .3s, transform .3s}
+  .feat:hover{border-color:var(--green2);transform:translateY(-4px)}
+  .feat .ic{width:52px;height:52px;border-radius:16px;background:var(--mint);display:grid;place-items:center;margin-bottom:20px;color:var(--green3)}
+  .feat .ic svg{width:26px;height:26px}
+  .feat h3{font-size:19px;margin:0 0 8px}
+  .feat p{margin:0;color:var(--muted);font-size:15px}
+
+  /* demo app */
+  .app-shell{background:#fff;border-radius:30px;box-shadow:0 40px 80px -30px rgba(11,22,38,.3);border:1px solid var(--line);overflow:hidden}
+  .app-top{background:var(--ink);color:#fff;padding:18px 26px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+  .app-top .brand{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700}
+  .tabs{display:flex;gap:6px;background:rgba(255,255,255,.06);padding:5px;border-radius:14px}
+  .tabs button{background:transparent;color:#AEBBD0;border:0;padding:9px 16px;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;transition:all .2s}
+  .tabs button.on{background:#fff;color:var(--ink)}
+  .app-body{padding:32px}
+  .panel{display:none}
+  .panel.on{display:block;animation:fade .4s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .alert{background:linear-gradient(90deg,#FFF1EF,#FFF8F6);border:1px solid #FBD5CF;border-radius:18px;padding:18px 20px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:26px}
+  .alert p{margin:0;font-size:15px}
+  .fields{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  .fcard{border:1px solid var(--line);border-radius:20px;padding:22px;cursor:pointer;background:#fff;transition:all .25s}
+  .fcard:hover{box-shadow:var(--shadow);transform:translateY(-3px);border-color:transparent}
+  .fcard h4{margin:0 0 4px;font-size:18px}
+  .fcard .m{color:var(--muted);font-size:14px}
+  .ndvi-row{display:flex;justify-content:space-between;align-items:flex-end;margin-top:18px}
+  .ndvi-val{font-family:"Space Grotesk",Inter,sans-serif;font-size:30px;font-weight:700}
+  .ndvi-val small{display:block;font-size:12px;color:var(--muted);font-weight:500;font-family:Inter,sans-serif}
+  .bar{height:8px;border-radius:99px;background:#EEF2EE;overflow:hidden;margin-top:14px}
+  .bar i{display:block;height:100%;border-radius:99px}
+  .mapgrid{display:grid;grid-template-columns:1.35fr 1fr;gap:24px}
+  .mapbox{background:#EAF3EE;border-radius:22px;padding:14px}
+  .mapbox svg{width:100%;height:auto;display:block}
+  .zone{cursor:pointer;stroke:#fff;stroke-width:3;transition:filter .2s, opacity .2s}
+  .zone:hover{filter:brightness(1.08);opacity:.92}
+  .zone.sel{stroke:var(--ink);stroke-width:5}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:14px;font-size:13px;color:var(--muted)}
+  .legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px}
+  .info{background:#fff;border:1px solid var(--line);border-radius:22px;padding:26px}
+  .info h4{margin:0 0 10px;font-size:18px}
+  .info .big{font-family:"Space Grotesk",Inter,sans-serif;font-size:52px;font-weight:700;line-height:1}
+  .info p{color:var(--muted);font-size:15px;margin:10px 0 0}
+  .tg{background:linear-gradient(180deg,#E7F4FD,#D7ECFA);border-radius:22px;padding:22px;max-width:620px}
+  .tg .bub{background:#fff;border-radius:16px;padding:16px 18px;box-shadow:0 8px 20px -12px rgba(0,0,0,.25);font-size:15px;max-width:460px}
+  .tg .bub b{display:block;margin-bottom:6px;color:var(--ink)}
+  .tg a{color:var(--sky);font-weight:700}
+
+  /* pricing */
+  .plans{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-bottom:34px}
+  .plan{position:relative;background:#fff;border:2px solid var(--line);border-radius:26px;padding:34px 30px;cursor:pointer;transition:all .25s;text-align:left;font:inherit;color:inherit;display:flex;flex-direction:column}
+  .plan:hover{transform:translateY(-4px);box-shadow:var(--shadow)}
+  .plan.sel{border-color:var(--green);box-shadow:0 26px 50px -22px rgba(34,163,90,.55);transform:translateY(-6px)}
+  .plan .hot{position:absolute;top:-13px;left:30px;background:linear-gradient(135deg,var(--green2),var(--green));color:#fff;font-size:12px;font-weight:700;padding:5px 12px;border-radius:999px}
+  .plan .check{position:absolute;top:24px;right:24px;width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;transition:all .2s}
+  .plan.sel .check{background:var(--green);border-color:var(--green)}
+  .plan.sel .check:after{content:"";width:8px;height:4px;border-left:2.5px solid #fff;border-bottom:2.5px solid #fff;transform:rotate(-45deg) translate(1px,-1px)}
+  .plan h3{font-size:22px;margin:0 0 4px}
+  .plan .desc{color:var(--muted);font-size:14.5px;margin:0 0 20px;min-height:44px}
+  .plan .price{font-family:"Space Grotesk",Inter,sans-serif;font-size:44px;font-weight:700;line-height:1}
+  .plan .price small{font-size:15px;color:var(--muted);font-weight:500;font-family:Inter,sans-serif}
+  .plan ul{list-style:none;padding:0;margin:24px 0 0;color:#42506A;font-size:15px}
+  .plan li{padding:9px 0;border-top:1px dashed var(--line);display:flex;gap:10px}
+  .plan li:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--green);margin-top:9px;flex:none}
+
+  .summary{background:var(--ink);color:#fff;border-radius:26px;padding:34px;display:grid;grid-template-columns:1.1fr .9fr;gap:34px;align-items:center}
+  .summary h3{font-size:26px;margin:0 0 8px}
+  .summary .muted{color:#A4B3C9;font-size:15px;margin:0}
+  .slider-row{margin-top:22px}
+  .slider-row label{display:flex;justify-content:space-between;font-size:14px;color:#A4B3C9;margin-bottom:10px}
+  .slider-row label b{color:#fff;font-size:16px}
+  input[type=range]{width:100%;accent-color:var(--green2);height:6px}
+  .sum-out{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:22px;padding:26px}
+  .sum-out .k{font-size:13px;color:#A4B3C9;text-transform:uppercase;letter-spacing:.1em}
+  .sum-out .v{font-family:"Space Grotesk",Inter,sans-serif;font-size:50px;font-weight:700;line-height:1.05;margin:6px 0 4px}
+  .sum-out .sel-name{font-size:15px;color:var(--green2);font-weight:600}
+  .sum-out .btn{margin-top:20px;width:100%;justify-content:center}
+
+  /* team */
+  .team{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+  .person{background:#fff;border-radius:var(--r);padding:30px;border:1px solid var(--line);transition:transform .3s}
+  .person:hover{transform:translateY(-4px)}
+  .av{width:68px;height:68px;border-radius:22px;background:linear-gradient(135deg,#BDEBD2,#7FD3A3);display:grid;place-items:center;font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;font-size:22px;color:var(--green3);margin-bottom:20px}
+  .person h3{margin:0 0 4px;font-size:19px}
+  .person .role{color:var(--green3);font-size:13.5px;font-weight:700;margin-bottom:12px}
+  .person p{margin:0;color:var(--muted);font-size:15px}
+  .placeholder{display:inline-block;margin-top:16px;font-size:12px;color:#8A93A3;background:#F1F3EF;border:1px dashed #C9D1C7;border-radius:8px;padding:4px 10px}
+
+  /* cta */
+  .cta-band{background:linear-gradient(120deg,var(--green3),var(--green) 55%,#2BB673);border-radius:34px;padding:64px;color:#fff;display:flex;justify-content:space-between;align-items:center;gap:30px;flex-wrap:wrap;position:relative;overflow:hidden}
+  .cta-band:after{content:"";position:absolute;width:420px;height:420px;right:-120px;bottom:-200px;border-radius:50%;background:rgba(255,255,255,.12)}
+  .cta-band h2{color:#fff;font-size:40px;margin:0 0 10px;font-weight:700;line-height:1.1}
+  .cta-band p{margin:0;opacity:.92;font-size:17px;max-width:520px}
+  .cta-band .btn-light{position:relative;z-index:1}
+
+  footer{padding:56px 0 40px;color:var(--muted);font-size:14px}
+  footer .wrap{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px}
+
+  @media (max-width:980px){
+    .hero-grid{grid-template-columns:1fr}
+    .device{justify-self:center;max-width:380px}
+    .floaty{display:none}
+    h1.hero-title{font-size:46px}
+    .steps,.feats,.plans,.team,.fields,.band-stats,.mapgrid,.summary{grid-template-columns:1fr}
+    .links{display:none}
+    .band,.cta-band{padding:40px 28px}
+    h2.sec-title{font-size:36px}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="pill-nav">
+    <a class="logo" href="#top"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 8-9"/><circle cx="20" cy="7" r="1.6" fill="#fff"/></svg></span>ПолеОк</a>
+    <nav class="links">
+      <a href="#problem">Проблема</a>
+      <a href="#how">Як працює</a>
+      <a href="#app">Демо</a>
+      <a href="#pricing">Тарифи</a>
+      <a href="#team">Команда</a>
+    </nav>
+    <a class="btn btn-green btn-sm" href="#pricing">Обрати тариф</a>
+  </div>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="tag"><span class="dot"></span>Супутниковий моніторинг для фермерів</span>
+      <h1 class="hero-title">Бачте всі поля <em>щотижня</em> без обходів</h1>
+      <p class="lead">ПолеОк за супутниковими знімками показує, де посіви страждають, і надсилає сповіщення в Telegram раніше, ніж втрати стають помітними.</p>
+      <div class="cta">
+        <a class="btn btn-green" href="#app">Відкрити демо →</a>
+        <a class="btn btn-ghost" style="color:#fff;border-color:rgba(255,255,255,.2)" href="#pricing">Тарифи</a>
+      </div>
+      <div class="hero-foot">
+        <span>✓ <b>Перші 50 га</b> безкоштовно</span>
+        <span>✓ <b>Без техніки</b> певного бренду</span>
+        <span>✓ <b>Telegram</b> і застосунок</span>
+      </div>
+    </div>
+
+    <div class="device">
+      <div class="floaty a"><span class="n">0,41</span><div>NDVI, Заплава<small>низький індекс</small></div></div>
+      <div class="device-frame">
+        <div class="screen">
+          <div class="s-head"><div><div class="t">Заплава</div><div class="s">31 га · кукурудза</div></div><span class="chip r">Низький індекс</span></div>
+          <div class="map-card">
+            <svg viewBox="0 0 300 200" aria-hidden="true">
+              <rect width="300" height="200" fill="#EEF5F0"/>
+              <polygon points="10,10 150,10 150,95 10,95" fill="#22A35A" stroke="#fff" stroke-width="3"/>
+              <polygon points="150,10 290,10 290,95 150,95" fill="#F0A93A" stroke="#fff" stroke-width="3"/>
+              <polygon points="10,95 110,95 110,190 10,190" fill="#E0534B" stroke="#fff" stroke-width="3"/>
+              <polygon points="110,95 290,95 290,190 110,190" fill="#22A35A" stroke="#fff" stroke-width="3"/>
+            </svg>
+          </div>
+          <div class="notif"><div class="ic">⚠️</div><div><b>Низький індекс у низині</b><span>Перевірте перезволоження і азот</span></div></div>
+          <div class="notif"><div class="ic">📨</div><div><b>Надіслано в Telegram</b><span>ПолеОк бот · щойно</span></div></div>
+        </div>
+      </div>
+      <div class="floaty b"><span class="n">137 га</span><div>під моніторингом<small>3 поля</small></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="problem">
+  <div class="wrap">
+    <div class="band reveal">
+      <p class="eyebrow" style="color:var(--green2)">Проблема</p>
+      <h2 class="sec-title">Фермер не встигає бачити свої поля</h2>
+      <p class="sec-sub">Обхід 50–500 га вручну займає години. Проблеми помічають, коли втрати вже сталися.</p>
+      <div class="band-stats">
+        <div class="stat"><b>Години</b><span>на обхід полів щотижня вручну</span></div>
+        <div class="stat"><b>Тижні</b><span>до того, як проблему помітять на око</span></div>
+        <div class="stat"><b>Дорого</b><span>платформи для агрохолдингів не для малого господарства</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="how">
+  <div class="wrap">
+    <p class="eyebrow">Як працює</p>
+    <h2 class="sec-title">Три кроки від знімка до рішення</h2>
+    <p class="sec-sub">Нічого не треба встановлювати: поле малюється на карті, а сервіс робить решту.</p>
+    <div class="steps">
+      <div class="step reveal"><div class="no">1</div><h3>Додайте поле</h3><p>Намалюйте контур на карті. Площа рахується автоматично.</p></div>
+      <div class="step reveal"><div class="no">2</div><h3>Отримайте карту</h3><p>Щотижня NDVI по зонах: зелене — норма, жовте — увага, червоне — проблема.</p></div>
+      <div class="step reveal"><div class="no">3</div><h3>Реагуйте вчасно</h3><p>Сповіщення в застосунку і Telegram з посиланням на проблемну ділянку.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" style="padding-top:20px">
+  <div class="wrap">
+    <p class="eyebrow">Можливості</p>
+    <h2 class="sec-title">Усе, що потрібно на полі</h2>
+    <p class="sec-sub">Від першого знімка до звіту для банку.</p>
+    <div class="feats">
+      <div class="feat reveal"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></div><h3>Супутникові індекси</h3><p>NDVI і вологість за регулярними знімками.</p></div>
+      <div class="feat reveal"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 8a6 6 0 10-12 0c0 7-3 8-3 8h18s-3-1-3-8M13.7 21a2 2 0 01-3.4 0"/></svg></div><h3>Сповіщення</h3><p>Падіння показника помітно заздалегідь, поки є час діяти.</p></div>
+      <div class="feat reveal"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 17l6-6 4 4 8-8"/></svg></div><h3>Історія сезону</h3><p>Графік NDVI по кожному полю від посіву до збирання.</p></div>
+      <div class="feat reveal"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/></svg></div><h3>Звіт для банку</h3><p>PDF зі станом полів одним натисканням.</p></div>
+      <div class="feat reveal"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 11a3 3 0 100-6M22 21c0-3-2-5-5-5"/></svg></div><h3>Агроном у кабінеті</h3><p>Запросіть консультанта, щоб він вів поля разом із вами.</p></div>
+      <div class="feat reveal"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg></div><h3>Ваші дані — ваші</h3><p>Видалення даних в один клік, зрозуміла політика конфіденційності.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="app">
+  <div class="wrap">
+    <p class="eyebrow">Застосунок</p>
+    <h2 class="sec-title">Спробуйте демо</h2>
+    <p class="sec-sub">Клікайте по полях, зонах на карті і сповіщеннях.</p>
+    <p class="note-demo" style="margin:-40px 0 36px;font-size:14px;color:var(--muted)">Примітка: наведено демонстраційні дані супутникового моніторингу за поточний сезон для ознайомлення з інтерфейсом.</p>
+    <div class="app-shell reveal" id="appbox">
+      <div class="app-top">
+        <div class="brand">ПолеОк</div>
+        <div class="tabs">
+          <button class="on" data-tab="fields">Поля</button>
+          <button data-tab="map">Карта NDVI</button>
+          <button data-tab="alerts">Сповіщення</button>
+          <button data-tab="tariff">Тариф</button>
+        </div>
+      </div>
+      <div class="app-body">
+
+        <div class="panel on" data-panel="fields">
+          <div class="alert">
+            <p><b>Увага:</b> на полі «Заплава» NDVI 0,41, низький індекс у низині. Можливе перезволоження або нестача азоту.</p>
+            <button class="btn btn-green btn-sm" data-open="river">Переглянути</button>
+          </div>
+          <div class="fields">
+            <div class="fcard" data-open="north">
+              <h4>Північне</h4><div class="m">64 га · озима пшениця</div>
+              <div class="ndvi-row"><div class="ndvi-val" style="color:var(--green)">0,74<small>поточний NDVI</small></div><span class="chip g">Добрий стан</span></div>
+              <div class="bar"><i style="width:74%;background:var(--green)"></i></div>
+            </div>
+            <div class="fcard" data-open="south">
+              <h4>Південне</h4><div class="m">42 га · соняшник</div>
+              <div class="ndvi-row"><div class="ndvi-val" style="color:var(--amber)">0,58<small>поточний NDVI</small></div><span class="chip y">Є зона стресу</span></div>
+              <div class="bar"><i style="width:58%;background:var(--amber)"></i></div>
+            </div>
+            <div class="fcard" data-open="river">
+              <h4>Заплава</h4><div class="m">31 га · кукурудза</div>
+              <div class="ndvi-row"><div class="ndvi-val" style="color:var(--red)">0,41<small>поточний NDVI</small></div><span class="chip r">Низький індекс</span></div>
+              <div class="bar"><i style="width:41%;background:var(--red)"></i></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel" data-panel="map">
+          <div class="mapgrid">
+            <div>
+              <div class="mapbox">
+                <svg viewBox="0 0 600 360" role="img" aria-label="Карта поля з зонами NDVI">
+                  <rect x="0" y="0" width="600" height="360" fill="#EAF3EE"/>
+                  <polygon class="zone" data-zone="1" points="20,20 300,20 300,180 20,180" fill="#22A35A"/>
+                  <polygon class="zone" data-zone="2" points="300,20 580,20 580,180 300,180" fill="#F0A93A"/>
+                  <polygon class="zone" data-zone="3" points="20,180 220,180 220,340 20,340" fill="#E0534B"/>
+                  <polygon class="zone" data-zone="4" points="220,180 580,180 580,340 220,340" fill="#22A35A"/>
+                </svg>
+              </div>
+              <div class="legend">
+                <span><i style="background:#22A35A"></i>Норма (≥ 0,6)</span>
+                <span><i style="background:#F0A93A"></i>Увага (0,4–0,6)</span>
+                <span><i style="background:#E0534B"></i>Проблема (&lt; 0,4)</span>
+              </div>
+            </div>
+            <div class="info" id="zoneInfo">
+              <h4 id="mapTitle">Оберіть поле і зону</h4>
+              <p>Клікніть по ділянці на карті, щоб побачити NDVI, дату знімка і рекомендацію.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel" data-panel="alerts">
+          <div class="fields" style="grid-template-columns:1fr 1fr;margin-bottom:28px">
+            <div class="fcard" data-open="river"><h4>Заплава · зона 2</h4><div class="m">NDVI 0,38 (було 0,44 тиждень тому)</div><div style="margin-top:12px"><span class="chip r">Критично</span></div></div>
+            <div class="fcard" data-open="south"><h4>Південне · зона 3</h4><div class="m">NDVI 0,45, потрібен огляд на місці</div><div style="margin-top:12px"><span class="chip y">Увага</span></div></div>
+          </div>
+          <h4 style="font-family:'Space Grotesk',Inter,sans-serif;margin:0 0 14px;font-size:18px">Так виглядає повідомлення в Telegram</h4>
+          <div class="tg">
+            <div class="bub">
+              <b>ПолеОк бот</b>
+              ⚠️ Поле «Заплава», зона 2: NDVI 0,38, падіння за тиждень на 0,06.<br>
+              Перевірте ділянку протягом 3 днів.<br><br>
+              <a href="#app" data-open="river">Відкрити карту →</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel" data-panel="tariff">
+          <p class="sec-sub" style="margin:0 0 20px;font-size:16px">Оберіть тариф і розрахуйте вартість для вашої площі.</p>
+          <a class="btn btn-green btn-sm" href="#pricing">Перейти до тарифів</a>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="pricing" style="padding-top:40px">
+  <div class="wrap">
+    <p class="eyebrow">Тарифи</p>
+    <h2 class="sec-title">Оберіть тариф і подивіться ціну</h2>
+    <p class="sec-sub">Платіть за гектар, а не за користувачів. Натисніть на картку, щоб вибрати тариф.</p>
+
+    <div class="plans" role="radiogroup" aria-label="Тарифи">
+      <button class="plan" role="radio" aria-checked="false" data-plan="start">
+        <span class="check"></span>
+        <h3>Старт</h3>
+        <p class="desc">Для господарств до 50 га, щоб перевірити сервіс.</p>
+        <div class="price">0 $ <small>/ рік</small></div>
+        <ul><li>Карта NDVI</li><li>Сповіщення в застосунку</li><li>1 користувач</li></ul>
+      </button>
+      <button class="plan sel" role="radio" aria-checked="true" data-plan="farm">
+        <span class="hot">Найчастіше обирають</span>
+        <span class="check"></span>
+        <h3>Господарство</h3>
+        <p class="desc">Для полів понад 50 га, з Telegram і звітністю.</p>
+        <div class="price">3 $ <small>/ га / рік</small></div>
+        <ul><li>Усе з тарифу «Старт»</li><li>Сповіщення в Telegram</li><li>Історія сезону</li><li>Звіт PDF для банку</li></ul>
+      </button>
+      <button class="plan" role="radio" aria-checked="false" data-plan="agro">
+        <span class="check"></span>
+        <h3>Агроном</h3>
+        <p class="desc">Для консультантів, які ведуть кілька господарств.</p>
+        <div class="price">Партнерська</div>
+        <ul><li>Ведення полів клієнтів</li><li>15 % комісії з підписки залучених господарств</li><li>Окремий кабінет</li></ul>
+      </button>
+    </div>
+
+    <div class="summary">
+      <div>
+        <p class="eyebrow" style="color:var(--green2);margin-bottom:8px">Ваш розрахунок</p>
+        <h3 id="sumTitle">Тариф «Господарство»</h3>
+        <p class="muted" id="sumDesc">Перші 50 га безкоштовно, далі 3 $ за гектар на рік.</p>
+        <div class="slider-row" id="sliderRow">
+          <label>Площа господарства <b id="haVal">150 га</b></label>
+          <input type="range" id="ha" min="10" max="500" step="10" value="150">
+        </div>
+      </div>
+      <div class="sum-out">
+        <div class="k">Річна вартість</div>
+        <div class="v" id="sumCost">300 $</div>
+        <div class="sel-name" id="selName">Господарство · 3 $/га</div>
+        <a class="btn btn-green" href="mailto:pilot@poleok.ua" id="sumCta">Підключити пілот</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="team">
+  <div class="wrap">
+    <p class="eyebrow">Команда</p>
+    <h2 class="sec-title">Хто за цим стоїть</h2>
+    <p class="sec-sub">Перед показом перевірте з кожним учасником, що опис і фото актуальні.</p>
+    <div class="team">
+      <div class="person reveal"><div class="av">ОС</div><h3>Олег Сочикан</h3><div class="role">Засновник · Product Lead</div><p>Відповідає за розвиток продукту, роботу з фермерськими господарствами, перевірку гіпотез та бізнес-модель сервісу.</p></div>
+      <div class="person reveal"><div class="av">ТМ</div><h3>Тарас Мельник</h3><div class="role">Агроном-партнер · Консультант</div><p>Практикуючий агроном з 9-річним досвідом супроводу зернових та олійних культур (пшениця, кукурудза, соняшник). Допомагає інтерпретувати знімки і перевіряє рекомендації в полі.</p></div>
+      <div class="person reveal"><div class="av">АК</div><h3>Андрій Ковальчук</h3><div class="role">Full-stack &amp; GIS розробник</div><p>Відповідає за інтеграцію супутникових даних Sentinel-2, автоматичний розрахунок NDVI і стабільну роботу вебплатформи.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" style="padding-top:20px">
+  <div class="wrap">
+    <div class="cta-band reveal">
+      <div>
+        <h2>Готові протестувати на своїх полях?</h2>
+        <p>Перші 50 га безкоштовно. Напишіть, і підключимо ваше господарство до пілоту.</p>
+      </div>
+      <a class="btn btn-light" href="mailto:pilot@poleok.ua">pilot@poleok.ua</a>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="privacy" style="padding-top:20px">
+  <div class="wrap">
+    <p class="eyebrow">Юридичне</p>
+    <h2 class="sec-title" style="font-size:36px">Політика конфіденційності та умови використання</h2>
+    <p class="sec-sub" style="margin-bottom:24px">Чернетка. Документ підготовлено для ознайомлення під час тестування MVP.</p>
+    <div style="background:#fff;border-radius:22px;padding:36px;border:1px solid var(--line);font-size:15.5px;color:#42506A;line-height:1.7">
+      <p><strong>Останнє оновлення:</strong> грудень 2026 р.</p>
+      <p><strong>1. Загальні положення.</strong> Цей вебсайт («ПолеОк») є інформаційним та демонстраційним ресурсом сервісу супутникового моніторингу посівів.</p>
+      <p><strong>2. Які дані ми збираємо.</strong> Заповнюючи форму зворотного зв'язку або натискаючи кнопку підключення пілоту, користувач добровільно надає свою адресу електронної пошти (email) та, за бажанням, контактні дані господарства.</p>
+      <p><strong>3. Мета збору даних.</strong> Зібрані контактні дані використовуються виключно для зв'язку з користувачем, надання доступу до пілотної версії сервісу «ПолеОк» та інформування про оновлення продукту. Ми не передаємо та не продаємо ваші дані третім особам.</p>
+      <p><strong>4. Відмова від відповідальності.</strong> Дані супутникового моніторингу (індекс NDVI) та рекомендації в демо-версії мають інформаційно-довідковий характер і не замінюють безпосереднього агрономічного обстеження поля.</p>
+      <p style="margin:0"><strong>5. Контакти.</strong> З питань видалення або оновлення даних звертайтеся на електронну пошту: <strong>pilot@poleok.ua</strong>.</p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© ПолеОк · прототип для навчального проєкту · <a href="#privacy">Політика конфіденційності</a></span>
+    <span>Telegram: <a href="https://t.me/poleok_agro">@poleok_agro</a> · <a href="https://linkedin.com/company/poleok">LinkedIn</a></span>
+    <span>Дані демонстраційні · <a href="#app">Демо</a> · <a href="#pricing">Тарифи</a></span>
+  </div>
+</footer>
+
+<script>
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) e.target.classList.add("in"); }), {threshold: .15});
+  document.querySelectorAll(".reveal").forEach(el => io.observe(el));
+
+  function showTab(name){
+    document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
+    document.querySelectorAll(".panel").forEach(p => p.classList.toggle("on", p.dataset.panel === name));
+  }
+  document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => showTab(b.dataset.tab)));
+
+  const fields = {
+    north: {name: "Північне", zones: {1: "0,78", 2: "0,75", 3: "0,70", 4: "0,74"}},
+    south: {name: "Південне", zones: {1: "0,66", 2: "0,62", 3: "0,45", 4: "0,60"}},
+    river: {name: "Заплава", zones: {1: "0,46", 2: "0,42", 3: "0,38", 4: "0,38"}}
+  };
+  let current = "north";
+
+  function applyZones(){
+    document.querySelectorAll(".zone").forEach(z => {
+      const v = parseFloat(fields[current].zones[z.dataset.zone].replace(",", "."));
+      z.setAttribute("fill", v >= 0.6 ? "#22A35A" : (v >= 0.4 ? "#F0A93A" : "#E0534B"));
+    });
+  }
+
+  function resetInfo(){
+    applyZones();
+    document.querySelectorAll(".zone").forEach(z => z.classList.remove("sel"));
+    document.getElementById("zoneInfo").innerHTML = `<h4>Карта NDVI: ${fields[current].name}</h4><p>Клікніть по ділянці на карті, щоб побачити NDVI, дату знімка і рекомендацію.</p>`;
+  }
+
+  document.querySelectorAll("[data-open]").forEach(el => el.addEventListener("click", e => {
+    e.preventDefault();
+    current = el.dataset.open;
+    showTab("map");
+    resetInfo();
+    document.getElementById("appbox").scrollIntoView({behavior: "smooth", block: "start"});
+  }));
+
+  document.querySelectorAll(".zone").forEach(z => z.addEventListener("click", () => {
+    document.querySelectorAll(".zone").forEach(x => x.classList.remove("sel"));
+    z.classList.add("sel");
+    const n = z.dataset.zone;
+    const ndvi = fields[current].zones[n];
+    const v = parseFloat(ndvi.replace(",", "."));
+    const level = v >= 0.6 ? "Норма" : (v >= 0.4 ? "Увага" : "Проблема");
+    const color = v >= 0.6 ? "var(--green)" : (v >= 0.4 ? "var(--amber)" : "var(--red)");
+    const rec = level === "Проблема" ? "Оглянути ділянку на місці, перевірити вологість і шкідників." : "Продовжити моніторинг, наступний знімок через тиждень.";
+    document.getElementById("zoneInfo").innerHTML =
+      `<h4>Зона ${n} · ${fields[current].name}</h4>
+       <div class="big" style="color:${color}">${ndvi}</div>
+       <p>NDVI · знімок від 15.06 · статус: <b>${level}</b></p>
+       <p>${rec}</p>`;
+  }));
+
+  const PRICE_PER_HA = 3, FREE_HA = 50;
+  let plan = "farm";
+  const names = {start: "Старт", farm: "Господарство", agro: "Агроном"};
+  const descs = {
+    start: "Тариф «Старт»: безкоштовно до 50 га.",
+    farm: "Тариф «Господарство»: перші 50 га безкоштовно, далі 3 $ за гектар на рік.",
+    agro: "Тариф «Агроном»: 15 % партнерської комісії з підписки залучених господарств."
+  };
+  const ha = document.getElementById("ha");
+
+  function costFor(p, h){
+    if (p === "start") return 0;
+    if (p === "agro") return null;
+    return Math.max(0, h - FREE_HA) * PRICE_PER_HA;
+  }
+
+  function render(){
+    const h = parseInt(ha.value, 10);
+    document.getElementById("haVal").textContent = h + " га";
+    const c = costFor(plan, h);
+    document.getElementById("sumTitle").textContent = "Тариф «" + names[plan] + "»";
+    document.getElementById("sumDesc").textContent = descs[plan];
+    document.getElementById("sumCost").textContent = c === null ? "15 % комісії" : c.toLocaleString("uk-UA") + " $";
+    document.getElementById("selName").textContent = names[plan] + (plan === "farm" ? " · 3 $/га" : "");
+    document.getElementById("sliderRow").style.display = plan === "agro" ? "none" : "block";
+    document.getElementById("sumCta").textContent = plan === "agro" ? "Стати партнером" : (plan === "start" ? "Почати безкоштовно" : "Підключити пілот");
+    document.querySelectorAll(".plan").forEach(b => {
+      const on = b.dataset.plan === plan;
+      b.classList.toggle("sel", on);
+      b.setAttribute("aria-checked", on ? "true" : "false");
+    });
+  }
+
+  document.querySelectorAll(".plan").forEach(b => b.addEventListener("click", () => { plan = b.dataset.plan; render(); }));
+  ha.addEventListener("input", render);
+  render();
+</script>
+</body>
+</html>
